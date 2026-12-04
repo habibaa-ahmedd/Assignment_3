@@ -1,10 +1,10 @@
 #include "BoardGame_Framework.h"
-#include "XO_Game.h"
+#include "Memory_Tic_Tac_Toe.h"
 #include <iostream>
 
-void play_xo() {
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto board = std::make_shared<XOBoard>();
+void play_memory_xo() {
+    auto ui = std::make_shared<MemoryXOConsoleUI>();
+    auto board = std::make_shared<MemoryXOBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -16,7 +16,7 @@ int main() {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
-            << "1. Classic X-O (3x3)\n"
+            << "1. Memory X-O\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -31,7 +31,7 @@ int main() {
 
         switch (choice) {
         case 1:
-            play_xo();
+            play_memory_xo();
             break;
         default:
             std::cout << "Invalid choice. Try again.\n";
