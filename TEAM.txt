@@ -1,24 +1,19 @@
 // File with team details and who did which part of the code
-SECTION:       S05
+SECTION:       S39,S40
 
-ZIP_FILE:      CS213_A2_Part2_S05_ID1_ID2_ID3_ID4.zip
+ZIP_FILE:      A3_S39, S40_Part 1_TAHager _20250183_20250722_20250751.zip
 
-ID1:           20250001
-NAME1:         Full Name
-FILES1:        Memory.h, Memory.cpp
+ID1:           20250183
+NAME1:         Habiba Ahmed
+FILES1:        Ultimate.h
 
-ID2:           20250002
-NAME2:         Full Name
-FILES2:        CPU.h, CPU.cpp
+ID2:           20250722
+NAME2:         Huda Hatem
+FILES2:        Ultimate.cpp
 
-ID3:           20250003
-NAME3:         Full Name
-FILES3:        Machine.h, Machine.cpp
+ID3:           20250751
+NAME3:         Yomna Abd Elmonem
+FILES3:        Memory.h, Memory.cpp
 
-ID4:           20250004
-NAME4:         Full Name
-FILES4:        A2-S05-IDs.cpp
 
-GITHUB:        https://github.com/...
-VIDEO_DESIGN:  https://youtube.com/...
-VIDEO_GUI:     https://youtube.com/...   (leave blank if no GUI)
+GITHUB:        https://github.com/habibaa-ahmedd/Assignment_3.git
