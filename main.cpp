@@ -7,6 +7,7 @@
 #include "Numerical.h"
 #include "SUS_Game.h"
 #include "Four_in_a_row.h"
+#include "Infinity.h"
 #include <iostream>
 #include <limits>
 
@@ -73,6 +74,15 @@ void play_four_in_a_row() {
     game.run();
 }
 
+void play_infinity() {
+    auto ui = std::make_shared<InfinityTicTacToeConsoleUI>();
+    auto board = std::make_shared<InfinityTicTacToeBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -85,6 +95,7 @@ int main() {
             << "5. Numerical X-O\n"
             << "6. SUS\n"
             << "7. Four in a Row\n"
+            << "8. Infinity Tic-Tac-Toe\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -122,6 +133,9 @@ int main() {
         case 7:
             play_four_in_a_row();
             break;
+        case 8:
+            play_infinity();
+            break;    
         default:
             std::cout << "Invalid choice. Try again.\n";
             break;
