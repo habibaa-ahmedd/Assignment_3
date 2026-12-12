@@ -1,3 +1,4 @@
+
 #include "BoardGame_Framework.h"
 #include "Memory.h"
 #include "Ultimate.h"
@@ -5,6 +6,7 @@
 #include "Pyramid.h"
 #include "Numerical.h"
 #include "SUS_Game.h"
+#include "Four_in_a_row.h"
 #include <iostream>
 #include <limits>
 
@@ -62,6 +64,15 @@ void play_sus() {
     game.run();
 }
 
+void play_four_in_a_row() {
+    auto ui = std::make_shared<FourInARowConsoleUI>();
+    auto board = std::make_shared<FourInARowBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -73,6 +84,7 @@ int main() {
             << "4. Pyramid X-O\n"
             << "5. Numerical X-O\n"
             << "6. SUS\n"
+            << "7. Four in a Row\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -106,6 +118,9 @@ int main() {
             break;
         case 6:
             play_sus();
+            break;
+        case 7:
+            play_four_in_a_row();
             break;
         default:
             std::cout << "Invalid choice. Try again.\n";
