@@ -4,7 +4,9 @@
 #include "4x4.h"
 #include "Pyramid.h"
 #include "Numerical.h"
+#include "SUS_Game.h"
 #include <iostream>
+#include <limits>
 
 void play_memory_xo() {
     auto ui = std::make_shared<MemoryXOConsoleUI>();
@@ -51,6 +53,15 @@ void play_numerical() {
     game.run();
 }
 
+void play_sus() {
+    auto ui = std::make_shared<bgf::SUSConsoleUI>();
+    auto board = std::make_shared<bgf::SUSBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -61,13 +72,17 @@ int main() {
             << "3. 4x4 X-O\n"
             << "4. Pyramid X-O\n"
             << "5. Numerical X-O\n"
+            << "6. SUS\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
         int choice;
+
         if (!(std::cin >> choice)) {
             std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cin.ignore(
+                std::numeric_limits<std::streamsize>::max(), '\n'
+            );
             continue;
         }
 
@@ -89,10 +104,14 @@ int main() {
         case 5:
             play_numerical();
             break;
+        case 6:
+            play_sus();
+            break;
         default:
             std::cout << "Invalid choice. Try again.\n";
             break;
         }
     }
+
     return 0;
 }

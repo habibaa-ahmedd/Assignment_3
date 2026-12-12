@@ -145,7 +145,7 @@ bool UTTTBoard::is_win(const bgf::Player<char> &player) const
     return main_has_line(player.get_symbol());
 }
 
-bool UTTTBoard::is_draw(const bgf::Player<char> & /*player*/) const
+bool UTTTBoard::is_draw(const bgf::Player<char> & ) const
 {
     for (int i = 0; i < 3; ++i)
     {
