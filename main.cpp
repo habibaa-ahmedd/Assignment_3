@@ -1,7 +1,5 @@
-
 #include "BoardGame_Framework.h"
 #include "Memory.h"
-#include "Ultimate.h"
 #include "4x4.h"
 #include "Pyramid.h"
 #include "Numerical.h"
@@ -14,15 +12,6 @@
 void play_memory_xo() {
     auto ui = std::make_shared<MemoryXOConsoleUI>();
     auto board = std::make_shared<MemoryXOBoard>();
-    auto players = ui->setup_players();
-
-    bgf::GameEngine<char> game(board, players, ui);
-    game.run();
-}
-
-void play_ultimate_xo() {
-    auto ui = std::make_shared<UTTTConsoleUI>();
-    auto board = std::make_shared<UTTTBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -89,12 +78,11 @@ int main() {
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
             << "1. Memory X-O\n"
-            << "2. Ultimate X-O\n"
-            << "3. 4x4 X-O\n"
-            << "4. Pyramid X-O\n"
-            << "5. Numerical X-O\n"
-            << "6. SUS\n"
-            << "7. Four in a Row\n"
+            << "2. 4x4 X-O\n"
+            << "3. Pyramid X-O\n"
+            << "4. Numerical X-O\n"
+            << "5. SUS\n"
+            << "6. Four in a Row\n"
             << "8. Infinity Tic-Tac-Toe\n"
             << "0. Exit\n"
             << "Choose a game: ";
@@ -116,15 +104,12 @@ int main() {
             play_memory_xo();
             break;
         case 2:
-            play_ultimate_xo();
-            break;
-        case 3:
             play_4x4();
             break;
-        case 4:
+        case 3:
             play_pyramid();
             break;
-        case 5:
+        case 4:
             play_numerical();
             break;
         case 6:

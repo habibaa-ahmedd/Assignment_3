@@ -1,16 +1,22 @@
 #include "Numerical.h"
 #include <algorithm>
+#include <climits>
 #include <iostream>
 #include <limits>
+#include <random>
 
 
 namespace {
-    // The 8 lines of a 3x3 grid, as cell indices 0-8 (row = k / 3, col = k % 3)
     constexpr int LINES[8][3] = {
         {0, 1, 2}, {3, 4, 5}, {6, 7, 8},
         {0, 3, 6}, {1, 4, 7}, {2, 5, 8},
         {0, 4, 8}, {2, 4, 6}
     };
+
+    std::mt19937& rng() {
+        static std::mt19937 gen{ std::random_device{}() };
+        return gen;
+    }
 }
 
 
@@ -40,14 +46,13 @@ bool NumericalXOBoard::update_board(const bgf::Move<int>& move) {
         return false;
     }
 
-    if(num < 1 || num > 9) {
+    if (num < 1 || num > 9) {
         return false;
     }
 
     if (is_used(num)) {
         return false;
     }
-    
 
     board[x][y] = num;
     ++n_moves;
@@ -57,7 +62,6 @@ bool NumericalXOBoard::update_board(const bgf::Move<int>& move) {
 bool NumericalXOBoard::undo_move(const bgf::Move<int>& move) {
     int x = move.get_x();
     int y = move.get_y();
-    int num = move.get_symbol();
 
     if (!in_bounds(x, y) || board[x][y] == BLANK) {
         return false;
@@ -82,10 +86,9 @@ bool NumericalXOBoard::line_sum_is_15() const {
 }
 
 bool NumericalXOBoard::is_win(const bgf::Player<int>& player) const {
-    
     bool player_is_even = (player.get_symbol() % 2 == 0);
     bool last_move_is_even = (n_moves % 2 == 0);
-    if(player_is_even != last_move_is_even) {
+    if (player_is_even != last_move_is_even) {
         return false;
     }
     return line_sum_is_15();
@@ -101,13 +104,13 @@ std::unique_ptr<bgf::Board<int>> NumericalXOBoard::clone() const {
 
 std::vector<bgf::Move<int>> NumericalXOBoard::get_valid_moves(int symbol) const {
     std::vector<bgf::Move<int>> moves;
-    for(int num = 1; num <= 9; ++num){
-        if(num % 2 != symbol % 2) continue;
-        if(is_used(num)) continue;
+    for (int num = 1; num <= 9; ++num) {
+        if (num % 2 != symbol % 2) continue;
+        if (is_used(num)) continue;
 
-        for(int i = 0; i < rows; ++i){
-            for(int j = 0; j < columns; ++j){
-                if(board[i][j] == BLANK){
+        for (int i = 0; i < rows; ++i) {
+            for (int j = 0; j < columns; ++j) {
+                if (board[i][j] == BLANK) {
                     moves.emplace_back(i, j, num);
                 }
             }
@@ -120,41 +123,36 @@ std::vector<bgf::Move<int>> NumericalXOBoard::get_valid_moves(int symbol) const 
 // ==================== NumericalXOPlayer ====================
 
 NumericalXOPlayer::NumericalXOPlayer(std::string name, int symbol)
-    : bgf::Player<int>(std::move(name), symbol, bgf::PlayerType::AI) {
+    : bgf::Player<int>(name, symbol, bgf::PlayerType::AI),
+      self_probe(name, symbol, bgf::PlayerType::AI),
+      opp_probe("Opponent", (symbol % 2 == 0) ? 1 : 2, bgf::PlayerType::HUMAN) {
 }
 
 int NumericalXOPlayer::opponent_symbol() const {
     return (this->symbol % 2 == 0) ? 1 : 2;
 }
 
-int NumericalXOPlayer::minimax(bgf::Board<int>& sim_board, int depth, bool is_maximizing) const {
-    bgf::Player<int> self_probe(this->name, this->symbol, bgf::PlayerType::AI);
-    bgf::Player<int> opp_probe("Opponent", opponent_symbol(), bgf::PlayerType::HUMAN);
-
-    if (sim_board.is_win(self_probe)) return 10 - depth;
-    if (sim_board.is_win(opp_probe)) return depth - 10;
+int NumericalXOPlayer::minimax(bgf::Board<int>& sim_board, int depth, int alpha, int beta,
+                               bool maximizing) const {
+    if (sim_board.is_win(self_probe))  return 10 - depth;
+    if (sim_board.is_win(opp_probe))   return depth - 10;
     if (sim_board.is_draw(self_probe)) return 0;
 
-    if (is_maximizing) {
-        int best_score = std::numeric_limits<int>::min();
-        for (const auto& move : sim_board.get_valid_moves(this->symbol)) {
-            sim_board.update_board(move);
-            best_score = std::max(best_score, minimax(sim_board, depth + 1, false));
-            sim_board.undo_move(move);
-        }
-        return best_score;
+    int turn = maximizing ? this->symbol : opponent_symbol();
+    int best = maximizing ? INT_MIN : INT_MAX;
+
+    for (const auto& move : sim_board.get_valid_moves(turn)) {
+        sim_board.update_board(move);
+        int score = minimax(sim_board, depth + 1, alpha, beta, !maximizing);
+        sim_board.undo_move(move);
+
+        if (maximizing) { best = std::max(best, score); alpha = std::max(alpha, best); }
+        else            { best = std::min(best, score); beta  = std::min(beta, best); }
+        if (beta <= alpha) break;
     }
-    else {
-        int best_score = std::numeric_limits<int>::max();
-        for (const auto& move : sim_board.get_valid_moves(opponent_symbol())) {
-            sim_board.update_board(move);
-            best_score = std::min(best_score, minimax(sim_board, depth + 1, true));
-            sim_board.undo_move(move);
-        }
-        return best_score;
-    }
+    return best;
 }
- 
+
 std::optional<bgf::Move<int>> NumericalXOPlayer::choose_move() {
     const bgf::Board<int>* board = this->get_board_ptr();
     if (!board) return std::nullopt;
@@ -165,27 +163,52 @@ std::optional<bgf::Move<int>> NumericalXOPlayer::choose_move() {
     std::vector<bgf::Move<int>> candidates = sim_board->get_valid_moves(this->symbol);
     if (candidates.empty()) return std::nullopt;
 
-    int best_score = std::numeric_limits<int>::min();
-    std::optional<bgf::Move<int>> best_move = std::nullopt;
+    if (board->get_n_moves() == 0) {
+        std::uniform_int_distribution<size_t> dist(0, candidates.size() - 1);
+        return candidates[dist(rng())];
+    }
+
+    int best_score = INT_MIN;
+    std::vector<bgf::Move<int>> best_moves;
 
     for (const auto& move : candidates) {
         sim_board->update_board(move);
-        int score = minimax(*sim_board, 0, false);
+        int score = minimax(*sim_board, 1, INT_MIN, INT_MAX, false);
         sim_board->undo_move(move);
 
         if (score > best_score) {
             best_score = score;
-            best_move = move;
+            best_moves.clear();
+            best_moves.push_back(move);
+        }
+        else if (score == best_score) {
+            best_moves.push_back(move);
         }
     }
 
-    return best_move;
+    if (best_moves.empty()) return std::nullopt;
+
+    std::uniform_int_distribution<size_t> dist(0, best_moves.size() - 1);
+    return best_moves[dist(rng())];
 }
 
 // ==================== NumericalXOConsoleUI ====================
 
 NumericalXOConsoleUI::NumericalXOConsoleUI()
     : bgf::ConsoleUI<int>(3) {
+}
+
+void NumericalXOConsoleUI::display_board_matrix(const std::vector<std::vector<int>>& m) const {
+    std::cout << "\n     0   1   2\n   -------------\n";
+    for (int i = 0; i < 3; ++i) {
+        std::cout << " " << i << " |";
+        for (int j = 0; j < 3; ++j) {
+            if (m[i][j] == 0) std::cout << "   |";
+            else std::cout << " " << m[i][j] << " |";
+        }
+        std::cout << "\n   -------------\n";
+    }
+    std::cout << std::endl;
 }
 
 std::array<std::shared_ptr<bgf::Player<int>>, 2> NumericalXOConsoleUI::setup_players() {
@@ -202,7 +225,7 @@ std::array<std::shared_ptr<bgf::Player<int>>, 2> NumericalXOConsoleUI::setup_pla
         default:
             return std::make_shared<bgf::Player<int>>(name, symbol, bgf::PlayerType::HUMAN);
         }
-        };
+    };
 
     return {
         create_player("Player 1", 1),
@@ -212,7 +235,7 @@ std::array<std::shared_ptr<bgf::Player<int>>, 2> NumericalXOConsoleUI::setup_pla
 
 std::optional<bgf::Move<int>> NumericalXOConsoleUI::get_human_move(const bgf::Player<int>& player) {
     int x, y, num;
-    std::cout << "\n" << player.get_name() << ", your available numbers: ";
+    std::cout << "\n" << player.get_name() << ", your available numbers:";
     const bgf::Board<int>* board = player.get_board_ptr();
     for (int n = 1; n <= 9; ++n) {
         if (n % 2 != player.get_symbol() % 2) continue;
@@ -225,11 +248,12 @@ std::optional<bgf::Move<int>> NumericalXOConsoleUI::get_human_move(const bgf::Pl
         }
         if (!used) std::cout << ' ' << n;
     }
+    std::cout << "\nEnter row col number: ";
 
     while (!(std::cin >> x >> y >> num) || x < 0 || x > 2 || y < 0 || y > 2 || num < 1 || num > 9) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Invalid input. Please enter two numbers between 1 and 9: ";
+        std::cout << "Invalid input. Row (0-2), col (0-2), number (1-9): ";
     }
 
     return bgf::Move<int>(x, y, num);

@@ -28,10 +28,11 @@ class XO4x4Player : public bgf::Player<char> {
 private:
 
     char opponent_symbol() const;
-    int minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) const;
+    int minimax(bgf::Board<char>& sim_board, int depth,int maxdepth,int alpha,int beta, bool is_maximizing) const;
 
 public:
     XO4x4Player(std::string name, char symbol);
+    int evaluate(const bgf::Board<char>& board) const;
 
     std::optional<bgf::Move<char>> choose_move() override;
 };

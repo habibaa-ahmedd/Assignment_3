@@ -138,33 +138,47 @@ char XO4x4Player::opponent_symbol() const {
     return (this->symbol == 'X') ? 'O' : 'X';
 }
 
-int XO4x4Player::minimax(bgf::Board<char>& sim_board,int depth,bool is_maximizing) const {
+int XO4x4Player::minimax(bgf::Board<char>& sim_board, int depth, int max_depth,
+                         int alpha, int beta, bool is_maximizing) const {
     bgf::Player<char> self_probe(this->name, this->symbol, bgf::PlayerType::AI);
     bgf::Player<char> opp_probe("Opponent", opponent_symbol(), bgf::PlayerType::HUMAN);
 
     if (sim_board.is_win(self_probe)) return 1000 - depth;
-    if (sim_board.is_win(opp_probe)) return depth - 1000;
+    if (sim_board.is_win(opp_probe))  return depth - 1000;
     if (sim_board.is_draw(self_probe)) return 0;
+    if (depth >= max_depth) return evaluate(sim_board);
 
-    if (is_maximizing) {
-        int best_score = std::numeric_limits<int>::min();
+    char turn = is_maximizing ? this->symbol : opponent_symbol();
+    auto moves = sim_board.get_valid_moves(turn);
+    if (moves.empty()) return 0;
 
-        for (const auto& move : sim_board.get_valid_moves(this->symbol)) {
-            sim_board.update_board(move);
-            best_score = std::max(best_score,minimax(sim_board, depth + 1, false));
-            sim_board.undo_move(move);
-        }
-        return best_score;
+    int best = is_maximizing ? INT_MIN : INT_MAX;
+    for (const auto& move : moves) {
+        sim_board.update_board(move);
+        int score = minimax(sim_board, depth + 1, max_depth, alpha, beta, !is_maximizing);
+        sim_board.undo_move(move);
+
+        if (is_maximizing) { best = std::max(best, score); alpha = std::max(alpha, best); }
+        else               { best = std::min(best, score); beta  = std::min(beta, best); }
+        if (beta <= alpha) break;
     }
-    else {
-        int best_score = INT_MAX;
-        for (const auto& move : sim_board.get_valid_moves(opponent_symbol())) {
-            sim_board.update_board(move);
-            best_score = std::min(best_score,minimax(sim_board, depth + 1, true));
-            sim_board.undo_move(move);
+    return best;
+}
+
+int XO4x4Player::evaluate(const bgf::Board<char>& b) const {
+    char me = this->symbol, opp = opponent_symbol();
+    int score = 0;
+    for (const auto& line : winning_lines()) {
+        int mine = 0, theirs = 0;
+        for (const auto& [r, c] : line) {
+            char ch = b.get_cell(r, c);
+            if (ch == me) ++mine;
+            else if (ch == opp) ++theirs;
         }
-        return best_score;
+        if (theirs == 0) score += mine * mine;      
+        if (mine == 0)   score -= theirs * theirs;
     }
+    return score;
 }
 
 std::optional<bgf::Move<char>> XO4x4Player::choose_move() {
@@ -182,7 +196,7 @@ std::optional<bgf::Move<char>> XO4x4Player::choose_move() {
 
     for (const auto& move : candidates) {
         sim_board->update_board(move);
-        int score = minimax(*sim_board, 0, false);
+        int score = minimax(*sim_board, 1, 6, INT_MIN, INT_MAX, false);
         sim_board->undo_move(move);
 
         if (score > best_score) {
