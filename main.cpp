@@ -6,6 +6,10 @@
 #include "SUS_Game.h"
 #include "Four_in_a_row.h"
 #include "Infinity.h"
+#include "Diamond.h"
+#include "5x5.h"
+#include "word.h"
+#include "Misere.h"
 #include <iostream>
 #include <limits>
 
@@ -72,6 +76,42 @@ void play_infinity() {
     game.run();
 }
 
+void play_diamond() {
+    auto ui = std::make_shared<DiamondXOConsoleUI>();
+    auto board = std::make_shared<DiamondXOBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_5x5() {
+    auto ui = std::make_shared<XO5x5ConsoleUI>();
+    auto board = std::make_shared<XO5x5Board>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_word() {
+    auto ui = std::make_shared<XOWordConsoleUI>();
+    auto board = std::make_shared<XOWordBoard>("dictionary.txt");
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_misere() {
+    auto ui = std::make_shared<XOMisereConsoleUI>();
+    auto board = std::make_shared<XOMisereBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -83,7 +123,11 @@ int main() {
             << "4. Numerical X-O\n"
             << "5. SUS\n"
             << "6. Four in a Row\n"
-            << "8. Infinity Tic-Tac-Toe\n"
+            << "7. Infinity Tic-Tac-Toe\n"
+            << "8. Diamond X-O\n"
+            << "9. 5x5 X-O\n"
+            << "10. Word X-O\n"
+            << "11. Misere X-O\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -112,14 +156,26 @@ int main() {
         case 4:
             play_numerical();
             break;
-        case 6:
+        case 5:
             play_sus();
             break;
-        case 7:
+        case 6:
             play_four_in_a_row();
             break;
-        case 8:
+        case 7:
             play_infinity();
+            break;
+        case 8:
+            play_diamond();
+            break;
+        case 9:
+            play_5x5();
+            break;
+        case 10:
+            play_word();
+            break;
+        case 11:
+            play_misere();
             break;    
         default:
             std::cout << "Invalid choice. Try again.\n";
