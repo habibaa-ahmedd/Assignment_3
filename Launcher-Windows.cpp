@@ -1,17 +1,6 @@
-// ============================================================================
-//  Launcher-Windows.cpp  -  Main menu + all games in ONE window (Win32 + GDI+)
-//
-//  Build (MinGW):
-//    g++ -std=c++17 Launcher-Windows.cpp Pyramid.cpp -o Launcher.exe
-//        -lgdiplus -lgdi32 -luser32 -lshell32 -mwindows
-//    (add the .cpp of every game you converted to a Screen, e.g. XO_Game.cpp)
-//
-//  A card whose game has a Screen (the last argument of add(...) in WinMain)
-//  opens INSIDE this window.  A card without one still starts its old .exe,
-//  so you can convert the games one by one.
-// ============================================================================
 #include "ArcadeUI.h"
 #include "PyramidScreen.h"
+#include "AllScreens.h"
 
 #include <shellapi.h>
 #include <ctime>
@@ -25,10 +14,8 @@
 #pragma comment(lib, "gdi32.lib")
 #endif
 
-// ----------------------------------------------------------------------------
-//  Data
-// ----------------------------------------------------------------------------
-enum class Icon { XO, SUS, Four, Grid4, Pyramid, Numerical, Memory, Infinity };
+
+enum class Icon { XO, SUS, Four, Grid4, Pyramid, Numerical, Memory, Infinity, Five, Word, Misere, Diamond };
 
 struct GameInfo {
     const wchar_t* name;
@@ -201,6 +188,14 @@ static void DrawIcon(Graphics& g, Icon ic, RectF ir) {
         g.DrawLines(&ip, pts.data(), (INT)pts.size());
         break;
     }
+
+    case Icon::Five: gridLines(5); marks(5, "X...O.O...X.O....O.....X."); break;
+    case Icon::Word: gridLines(3); marks(3, "CAT...DOG"); break;
+    case Icon::Misere: gridLines(3); marks(3, "OX..X.O.. "); break;
+    case Icon::Diamond: {
+        const char* pat[5]={"..X..",".O.O.","X...X",".O.O.","..X.."};
+        float c=s/5.f; for(int r=0;r<5;r++)for(int k=0;k<5;k++)if(pat[r][k]!='.') {float mx=x0+(k+.5f)*c,my=y0+(r+.5f)*c;if(pat[r][k]=='X')DrawX(g,mx,my,c*.2f,mark);else DrawO(g,mx,my,c*.2f,mark);} break;
+    }
     }
 }
 
@@ -210,8 +205,9 @@ static void DrawIcon(Graphics& g, Icon ic, RectF ir) {
 static void Layout(int W, int H) {
     g_W = W; g_H = H;
     const int cols = 4;
+    int rows = (int)((g_games.size() + cols - 1) / cols);
     float cw = (W - 2 * kMargin - (cols - 1) * kGap) / cols;
-    float ch = (H - kHeader - kFooter - kGap) / 2.f;
+    float ch = (H - kHeader - kFooter - (rows - 1) * kGap) / (float)rows;
     for (size_t i = 0; i < g_games.size(); ++i) {
         int r = (int)i / cols, c = (int)i % cols;
         g_games[i].rect = RectF(kMargin + c * (cw + kGap), kHeader + r * (ch + kGap), cw, ch);
@@ -254,7 +250,7 @@ static void DrawCard(Graphics& g, GameInfo& gi, int index) {
     g.DrawPath(&border, &body);
 
     // icon panel
-    RectF ir(r.X + 14, r.Y + 14, r.Width - 28, r.Height * 0.44f);
+    RectF ir(r.X + 14, r.Y + 14, r.Width - 28, r.Height * 0.34f);
     GraphicsPath ip;
     RoundPath(ip, ir, 16);
     LinearGradientBrush ib(ir, A(gi.c1, (int)(150 + 80 * t)), A(gi.c2, (int)(150 + 80 * t)), LinearGradientModeForwardDiagonal);
@@ -268,20 +264,20 @@ static void DrawCard(Graphics& g, GameInfo& gi, int index) {
 
     // title + description
     SolidBrush wh(Color(255, 255, 255, 255)), gr(Color(255, 150, 160, 195));
-    float ty = ir.GetBottom() + 10;
-    Text(g, gi.name, 21, FontStyleBold, &wh, RectF(r.X + 20, ty, r.Width - 30, 30));
-    Text(g, gi.desc, 13, FontStyleRegular, &gr, RectF(r.X + 20, ty + 30, r.Width - 30, 22));
+    float ty = ir.GetBottom() + 8;
+    Text(g, gi.name, 20, FontStyleBold, &wh, RectF(r.X + 20, ty, r.Width - 30, 25));
+    Text(g, gi.desc, 12, FontStyleRegular, &gr, RectF(r.X + 20, ty + 25, r.Width - 30, 17));
 
     // PLAY pill
-    RectF pill(r.X + 20, r.GetBottom() - 50, 104, 32);
+    RectF pill(r.X + 20, r.GetBottom() - 34, 104, 26);
     GraphicsPath pp;
-    RoundPath(pp, pill, 16);
+    RoundPath(pp, pill, 13);
     LinearGradientBrush pb(pill, A(gi.c1, (int)(70 + 185 * t)), A(gi.c2, (int)(70 + 185 * t)), LinearGradientModeHorizontal);
     g.FillPath(&pb, &pp);
     SolidBrush pt(Color(255, 255, 255, 255));
-    PointF tri[3] = { PointF(pill.X + 20, pill.Y + 10), PointF(pill.X + 20, pill.Y + 22), PointF(pill.X + 30, pill.Y + 16) };
+    PointF tri[3] = { PointF(pill.X + 18, pill.Y + 7), PointF(pill.X + 18, pill.Y + 19), PointF(pill.X + 27, pill.Y + 13) };
     g.FillPolygon(&pt, tri, 3);
-    Text(g, L"PLAY", 14, FontStyleBold, &pt, RectF(pill.X + 36, pill.Y, 66, pill.Height), StringAlignmentNear, StringAlignmentCenter);
+    Text(g, L"PLAY", 12, FontStyleBold, &pt, RectF(pill.X + 33, pill.Y, 66, pill.Height), StringAlignmentNear, StringAlignmentCenter);
 }
 
 static void Render(Graphics& g, int W, int H) {
@@ -316,7 +312,7 @@ static void Render(Graphics& g, int W, int H) {
     SolidBrush fb(Color(255, 110, 120, 160));
     Text(g, L"CS213  -  Assignment 3  -  Faculty of Computers & AI, Cairo University", 13, FontStyleRegular, &fb,
          RectF(kMargin, (REAL)H - 42, (REAL)W / 2 + 120, 24), StringAlignmentNear, StringAlignmentCenter);
-    Text(g, L"Click a card or press 1-8   |   Esc to exit", 13, FontStyleRegular, &fb,
+    Text(g, L"Click a card or press 1-9, 0, Q, W   |   Esc to exit", 13, FontStyleRegular, &fb,
          RectF((REAL)W / 2, (REAL)H - 42, (REAL)W / 2 - kMargin, 24), StringAlignmentFar, StringAlignmentCenter);
 }
 
@@ -431,7 +427,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             else DestroyWindow(hwnd);              // Esc in the menu = exit
         }
         else if (g_screen) g_screen->OnKey(wParam);
-        else if (wParam >= '1' && wParam <= '8') Launch(hwnd, (int)(wParam - '1'));
+        else if (wParam >= '1' && wParam <= '9') Launch(hwnd, (int)(wParam - '1'));
+        else if (wParam == '0') Launch(hwnd, 9);
+        else if (wParam == 'Q') Launch(hwnd, 10);
+        else if (wParam == 'W') Launch(hwnd, 11);
         return 0;
 
     case WM_ERASEBKGND:
@@ -486,15 +485,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
         gi.name = n; gi.desc = d; gi.exe = exe; gi.c1 = c1; gi.c2 = c2; gi.icon = ic; gi.make = mk;
         g_games.push_back(gi);
     };
-    add(L"X-O",           L"Classic 3x3 - beat the AI",   "XO-Windows.exe",           Color(255, 0, 198, 255),   Color(255, 0, 114, 255),   Icon::XO);
-    add(L"SUS",           L"Form S-U-S, score points",    "SUS-Windows.exe",          Color(255, 255, 78, 160),  Color(255, 160, 80, 255),  Icon::SUS);
-    add(L"Four in a Row", L"Drop discs, connect four",    "Four-in-a-row-Windows.exe",Color(255, 255, 196, 0),   Color(255, 255, 80, 80),   Icon::Four);
-    add(L"4x4 Tic-Tac-Toe", L"Slide pieces, align three", "4x4-Windows.exe",          Color(255, 0, 230, 150),   Color(255, 0, 160, 200),   Icon::Grid4);
-    add(L"Pyramid",       L"Tic-Tac-Toe on a pyramid",    "Pyramid-Windows.exe",      Color(255, 255, 140, 0),   Color(255, 255, 70, 110),  Icon::Pyramid,
+    add(L"X-O", L"Classic 3x3 - beat the AI", "XO-Windows.exe", Color(255,0,198,255), Color(255,0,114,255), Icon::XO,
+        [] { return std::unique_ptr<Screen>(new XOScreen()); });
+    add(L"SUS", L"Form S-U-S, score points", "", Color(255,255,78,160), Color(255,160,80,255), Icon::SUS, MakeSUSScreen);
+    add(L"Four in a Row", L"Connect four in a column", "", Color(255,255,196,0), Color(255,255,80,80), Icon::Four, MakeFourScreen);
+    add(L"4x4 Tic-Tac-Toe", L"Slide pieces, align three", "", Color(255,0,230,150), Color(255,0,160,200), Icon::Grid4, Make4x4Screen);
+    add(L"Pyramid", L"Tic-Tac-Toe on a pyramid", "", Color(255,255,140,0), Color(255,255,70,110), Icon::Pyramid,
         [] { return std::unique_ptr<Screen>(new PyramidScreen()); });
-    add(L"Numerical",     L"Numbers that sum to a goal",  "Numerical-Windows.exe",    Color(255, 140, 100, 255), Color(255, 60, 130, 255),  Icon::Numerical);
-    add(L"Memory",        L"Hidden marks - remember!",    "Memory-Windows.exe",       Color(255, 170, 230, 60),  Color(255, 30, 190, 120),  Icon::Memory);
-    add(L"Infinity",      L"Old marks vanish over time",  "Infinity-Windows.exe",     Color(255, 230, 70, 255),  Color(255, 60, 200, 255),  Icon::Infinity);
+    add(L"Numerical", L"Numbers that sum to 15", "", Color(255,140,100,255), Color(255,60,130,255), Icon::Numerical, MakeNumericalScreen);
+    add(L"Memory", L"Hidden marks - remember!", "", Color(255,170,230,60), Color(255,30,190,120), Icon::Memory, MakeMemoryScreen);
+    add(L"Infinity", L"Old marks vanish over time", "", Color(255,230,70,255), Color(255,60,200,255), Icon::Infinity, MakeInfinityScreen);
+    add(L"5 x 5", L"Build the most three-in-a-row", "", Color(255,0,230,150), Color(255,0,160,200), Icon::Five, Make5x5Screen);
+    add(L"Word Tic-Tac-Toe", L"Make a valid three-letter word", "", Color(255,255,140,0), Color(255,255,70,110), Icon::Word, MakeWordScreen);
+    add(L"Misere", L"Avoid making three in a row", "", Color(255,230,70,255), Color(255,60,200,255), Icon::Misere, MakeMisereScreen);
+    add(L"Diamond", L"Complete two lines at once", "", Color(255,255,80,160), Color(255,140,90,255), Icon::Diamond, MakeDiamondScreen);
 
     InitParticles();
 

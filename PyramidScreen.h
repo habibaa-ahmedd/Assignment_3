@@ -1,7 +1,3 @@
-// ============================================================================
-//  PyramidScreen.h  -  Pyramid Tic-Tac-Toe drawn inside the launcher window.
-//  Game logic is untouched (Pyramid.h / Pyramid.cpp / BoardGame_Framework.h).
-// ============================================================================
 #pragma once
 #include <array>
 #include <memory>
@@ -36,7 +32,7 @@ class PyramidScreen : public Screen {
         return ch == 'X' ? Color(a, 0, 210, 255) : Color(a, 255, 90, 190);
     }
 
-    // ---------------------------------------------------------------- game
+    
     void NewGame(bool ai) {
         vsAI_ = ai;
         aiWait_ = 0;
